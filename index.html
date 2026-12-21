@@ -15,7 +15,7 @@ h1{font:400 clamp(34px,8vw,48px)/1.3 "Songti SC","Noto Serif CJK SC",serif;lette
 .pick{height:112px;border:1px solid #c7d6e34d;background:#10243a99;border-radius:14px;margin-top:30px}
 #create{border:0;background:#f3e5c9;color:#242b34;border-radius:30px;min-height:48px;letter-spacing:.12em}
 footer{bottom:max(14px,env(safe-area-inset-bottom))}footer button{min-height:44px}
-</style><canvas></canvas><main><section><div aria-hidden="true" style="color:#eaca83;font-size:30px">✧</div><h1>星夜圣诞树</h1><p>选一张照片，把它挂满整棵树。</p><label class="pick"><img id="preview" alt="所选照片预览" hidden><span id="caption">＋ 选择照片</span><input id="file" type="file" accept="image/*" aria-label="选择照片"></label><div id="cropControls" hidden><label style="display:block;background:none;border:0">保留人物高度 <input id="crop" type="range" min="25" max="100" value="72" style="display:block;width:100%;max-width:none;opacity:1;margin:9px 0"></label></div><button id="repair" hidden>补回漏抠的手部</button><div id="tools" hidden><p>沿淡色原图中的手指和手腕涂抹</p><canvas id="brush" style="position:static;width:auto;height:auto;max-width:100%;max-height:30vh;touch-action:none;cursor:crosshair;margin:auto"></canvas><button id="undo">重置补画</button><button id="apply">完成补画</button></div><p id="status" role="status"></p><button id="create" disabled>生成圣诞树</button></section></main><footer hidden><button id="edit">换照片</button><button id="shape">切换造型</button><button id="music" aria-expanded="false">♫ 音乐</button></footer><script>
+</style><canvas></canvas><main><section><div aria-hidden="true" style="color:#eaca83;font-size:30px">✧</div><h1>星夜圣诞树</h1><p>选一张照片，把它挂满整棵树。</p><label class="pick"><img id="preview" alt="所选照片预览" hidden><span id="caption">＋ 选择照片</span><input id="file" type="file" accept="image/*" aria-label="选择照片"></label><div id="cropControls" hidden><label style="display:block;background:none;border:0">保留人物高度 <input id="crop" type="range" min="25" max="100" value="72" style="display:block;width:100%;max-width:none;opacity:1;margin:9px 0"></label></div><button id="repair" hidden>补回漏抠的手部</button><div id="tools" hidden><p>沿淡色原图中的手指和手腕涂抹</p><canvas id="brush" style="position:static;width:auto;height:auto;max-width:100%;max-height:30vh;touch-action:none;cursor:crosshair;margin:auto"></canvas><button id="undo">重置补画</button><button id="apply">完成补画</button></div><p id="status" role="status"></p><button id="create" disabled>生成圣诞树</button></section></main><footer hidden><button id="edit">换照片</button><button id="shape">切换造型</button><button id="music" aria-pressed="false">♫ 开启音乐</button></footer><div hidden inert><div id="song"></div></div><script>
 const c=document.querySelector('canvas'),g=c.getContext('2d'),pic=new Image();
 let start=performance.now(),shapeTarget=0,shapeMix=0,shapeVelocity=0,shapeTime=0,nextShape=Infinity,active=false,imageUrl='',revision=0;
 const el=id=>document.getElementById(id),panel=document.querySelector('main'),bar=document.querySelector('footer');
@@ -83,7 +83,7 @@ el('file').onchange=async e=>{
  el('cropControls').hidden=false;el('repair').hidden=false;el('preview').src=tile.toDataURL();el('preview').hidden=false;el('caption').textContent='重新选择';el('status').textContent='';el('create').disabled=false}
  catch(error){el('status').textContent=error.message.includes('清晰')?error.message:'人物抠像失败，请使用支持 WebGL 的浏览器并重新选择照片。'}
  finally{e.target.disabled=false;e.target.value='';URL.revokeObjectURL(url)}
-};el('create').onclick=()=>{active=true;panel.hidden=true;bar.hidden=false;start=performance.now();shapeTarget=shapeMix=shapeVelocity=0;shapeTime=start;nextShape=start+11000;el('music').focus()};
+};el('create').onclick=()=>{active=true;startMusic();panel.hidden=true;bar.hidden=false;start=performance.now();shapeTarget=shapeMix=shapeVelocity=0;shapeTime=start;nextShape=start+11000;el('music').focus()};
 el('edit').onclick=()=>{active=false;panel.hidden=false;bar.hidden=true;stopMusic();el('file').focus()};
 function toggleShape(now){
  shapeTarget=1-shapeTarget;
@@ -101,20 +101,38 @@ function advanceShape(now){
  return shapeMix;
 }
 el('shape').onclick=()=>toggleShape(performance.now());
-let player;
-function stopMusic(){
- player?.remove();player=null;
- el('music').textContent='♫ 音乐';el('music').setAttribute('aria-expanded','false');
+let player,ready=false,wanted=false,playing=false,timer,apiScript;
+function musicState(label,on=false){
+ el('music').textContent=label;el('music').setAttribute('aria-pressed',String(on));
 }
-el('music').onclick=()=>{
- if(player){stopMusic();return}
- player=document.createElement('iframe');
- player.title='Mariah Carey — All I Want for Christmas Is You';
- player.src='https://open.spotify.com/embed/track/0bYg9bo50gSsH3LtXe2SQn?theme=0';
- player.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
- player.style.cssText='position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,360px);height:80px;border:0;border-radius:12px';
- document.body.append(player);el('music').textContent='关闭音乐';el('music').setAttribute('aria-expanded','true');
-};const portraits=[];
+function stopMusic(){
+ wanted=false;playing=false;clearTimeout(timer);player?.pause();musicState('♫ 开启音乐');
+}
+function preloadSong(){
+ if(apiScript)return;
+ apiScript=document.createElement('script');apiScript.src='https://open.spotify.com/embed/iframe-api/v1';apiScript.async=true;
+ apiScript.onerror=()=>{apiScript.remove();apiScript=null;stopMusic()};
+ document.head.append(apiScript);
+}
+function startMusic(){
+ wanted=true;musicState('♫ 连接中…');preloadSong();
+ if(ready)player.resume();
+ clearTimeout(timer);timer=setTimeout(()=>{if(!playing)stopMusic()},9000);
+}
+window.onSpotifyIframeApiReady=api=>{
+ api.createController(el('song'),{uri:'spotify:track:0bYg9bo50gSsH3LtXe2SQn'},controller=>{
+  player=controller;
+  controller.addListener('ready',()=>{ready=true;if(wanted)controller.resume()});
+  controller.addListener('playback_update',({data})=>{
+   if(!data.isPaused&&!data.isBuffering){
+    if(!wanted){controller.pause();return}
+    playing=true;clearTimeout(timer);musicState('♫ 关闭音乐',true);
+   }else if(data.isPaused&&playing){stopMusic()}
+  });
+ });
+};
+el('music').onclick=()=>wanted?stopMusic():startMusic();
+preloadSong();const portraits=[];
 function preparePortraits(photo){
  const size=256,half=size/2,side=photo.width;
  portraits.length=0;
