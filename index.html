@@ -119,10 +119,14 @@ function preparePortraits(photo){
   portraits.push(tile);
  }
 }
-function portrait(x,y,s,stretch=1,z=.45){
+function portrait(x,y,s,stretch=1,z=.45,light=0){
  const tile=portraits[Math.round((z+1)*16)];if(!tile)return;
  const width=s/Math.sqrt(stretch),height=s*stretch;
  g.drawImage(tile,x-width/2,y-height/2,width,height);
+ if(light>.015){
+  g.save();g.globalCompositeOperation='lighter';g.globalAlpha*=light*.76;
+  g.drawImage(tile,x-width/2,y-height/2,width,height);g.restore();
+ }
 }
 const pointer={x:0,y:0,inside:false,id:null,origin:0};
 const shake={position:0,speed:0};
@@ -181,15 +185,15 @@ function attract(key,x,y){let state=springs.get(key);if(!state){state={x:0,y:0};
 const arc=m*(1-m)*4,points=[];
 const headSize=Math.min(h*.116,w*.235);
 for(let row=0;row<8;row++){
- const u=row/7,count=2+Math.round(u*10),span=a*(.13+.94*u);
+ const u=row/7,count=2*(2+Math.round(u*10)),span=a*(.13+.94*u);
  for(let j=0;j<count;j++){
-  const side=2*j/(count-1)-1,depth=1-side*side;
+  const angle=j*2*Math.PI/count+t*.46+row*.29,side=Math.sin(angle),depth=Math.cos(angle);
   const x=span*side+wave(u)*.64;
   const y=h*(.158+.658*u)+headSize*.11*depth+swayY(u,side*u);
-  const orbit=j*2*Math.PI/count+t*.46+row*.38,R=a*(.62+.054*row);
+  const orbit=angle+(row+1)*.36,R=a*(.62+.047*(row+1));
   const [px,py]=attract(row*100+j,w/2+x*(1-m)+Math.sin(orbit)*R*m+arc*a*.13*Math.cos(orbit),y*(1-m)+(h*.46+Math.cos(orbit)*R)*m-arc*a*.12*Math.sin(orbit));
-  const z=(.24+.7*depth)*(1-m)+Math.cos(orbit)*m;
-  points.push([z,px,py,headSize*(.95+.05*depth)*(1-.28*m),1+.19*bounce*(1-m)*Math.cos(ripple(u,side)),row]);
+  const z=depth*(1-m)+Math.cos(orbit)*m;
+  points.push([z,px,py,headSize*(.86+.14*depth)*(1-.28*m),1+.19*bounce*(1-m)*Math.cos(ripple(u,side)),row]);
  }
 }
 g.save();g.globalAlpha=1-m;
@@ -210,7 +214,7 @@ if(m<1){
  g.shadowBlur=0;g.strokeStyle='#fff4cf';g.lineWidth=Math.max(1,a*.007);g.stroke();g.restore();
  if(dustSurface.width!==c.width||dustSurface.height!==c.height){dustSurface.width=c.width;dustSurface.height=c.height}
  dustContext.setTransform(d,0,0,d,0,0);dustContext.clearRect(0,0,w,h);
- const sweep=(t%3.4)/2.35*1.32-.12;
+
  for(let i=0;i<stardust.length;i++){
   const {u,drift,spread,size}=stardust[i],angle=u*25+t*.36+drift*.055,depth=Math.cos(angle);
   const side=Math.sin(angle)*(u*1.04+.05);
@@ -218,7 +222,7 @@ if(m<1){
   const y=h*(.160+.684*u)+a*(.105*depth*u+spread*.034)+swayY(u,side);
   const ctx=depth>=0?dustContext:g;
   ctx.globalAlpha=(1-m)*(.68+.32*Math.sin(t*2+i*1.7))*(depth>=0?1:.53);
-  const front=depth>=0,glint=Math.exp(-((u-sweep)**2)/.004);
+  const front=depth>=0,glint=.35*(.5+.5*Math.sin(u*32-t*2));
   const radius=size*(front?1.05+2.1*glint:1);
   if(front){
    ctx.globalAlpha=(1-m)*(.17+.22*glint);ctx.fillStyle='#ffcf79';ctx.beginPath();ctx.arc(x,y,radius*2.6,0,2*Math.PI);ctx.fill();
@@ -236,7 +240,21 @@ if(m<1){
   dustContext.moveTo(x+rx,cy);dustContext.ellipse(x,cy,rx,ry,0,0,2*Math.PI)}
  dustContext.fill();dustContext.globalCompositeOperation='source-over';dustContext.globalAlpha=1;
 }
-points.sort((a,b)=>(a[5]-b[5])*(1-m)*2+a[0]-b[0]);for(let [z,x,y,s,stretch] of points)portrait(x,y,s,stretch,z);if(m<1)g.drawImage(dustSurface,0,0,w,h);if(m>.001){g.globalAlpha=m;portrait(w/2,h*.46,a*.95);g.globalAlpha=1}
+points.sort((a,b)=>(a[5]-b[5])*(1-m)*2+a[0]-b[0]);const lightFront=(t%3.4)/2.35*1.32-.12;
+for(const [z,x,y,s,stretch,row] of points){
+ const light=(1-m)*Math.exp(-((row/7-lightFront)**2)/.007);
+ portrait(x,y,s,stretch,z,light);
+}if(m<1)g.drawImage(dustSurface,0,0,w,h);if(m>.001){
+ g.save();
+ for(let i=0;i<stardust.length;i++){
+  const {u,drift,spread,size}=stardust[i],theta=u*2*Math.PI+t*.19;
+  const radius=a*(1.12+.045*Math.sin(theta*3-t*.45)+.055*spread+.014*drift);
+  const x=w/2+Math.sin(theta)*radius,y=h*.46+Math.cos(theta)*radius;
+  g.globalAlpha=m*(.53+.43*Math.sin(i*1.7+t*2.3));g.fillStyle=dustColors[i%4];
+  g.beginPath();g.arc(x,y,size,0,2*Math.PI);g.fill();
+  if(i%47===0){g.fillRect(x-3.5,y-.55,7,1.1);g.fillRect(x-.55,y-3.5,1.1,7)}
+ }
+ g.restore();g.globalAlpha=m;portrait(w/2,h*.46,a*.95);g.globalAlpha=1}
 
 g.save();g.translate(w/2+wave(0)*.64*(1-m),h*.087+swayY(0,0)*(1-m));g.rotate(swing*.13*Math.sin(wavePhase(0)));g.scale(1-m,1-m);g.shadowColor='#ffe1a4';g.shadowBlur=17;g.fillStyle='#fff4d3';g.beginPath();for(let i=0;i<8;i++){let ang=i*Math.PI/4,rad=a*(i%2?.042:.16);g.lineTo(Math.cos(ang)*rad,Math.sin(ang)*rad)}g.closePath();g.fill();g.restore();requestAnimationFrame(frame)}requestAnimationFrame(frame)
 </script></html>
