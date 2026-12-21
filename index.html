@@ -178,10 +178,10 @@ function attract(key,x,y){let state=springs.get(key);if(!state){state={x:0,y:0};
  const dx=pointer.x-x,dy=pointer.y-y,dist=Math.hypot(dx,dy),force=influence*Math.max(0,1-(dist/radius)**2)**2*.85;
  const blend=1-Math.exp(-dt*11);state.x+=(dx*force-state.x)*blend;state.y+=(dy*force-state.y)*blend;
  return [x+state.x,y+state.y]}
-const arc=m*(1-m)*4;let points=[];for(let r=1;r<=9;r++){let n=r*4;for(let j=0;j<n;j++){let angle=j*2*Math.PI/n+t*.46+r*.29,z=Math.cos(angle),x=a*r/9*Math.sin(angle),y=h*(.13+.072*r)+z*a*.054*r/9,orbit=angle+r*.36,R=a*(.62+.047*r);let [px,py]=attract(r*100+j,w/2+(x+wave(r/9))*(1-m)+Math.sin(orbit)*R*m+arc*a*.13*Math.cos(orbit),(y+swayY(r/9,x/a))*(1-m)+(h*.46+Math.cos(orbit)*R)*m-arc*a*.12*Math.sin(orbit));points.push([z,px,py,Math.max(a*.31,Math.min(h*.106,w*.31))*( .86+.14*z)*(1-.28*m),1+.24*bounce*(1-m)*Math.cos(ripple(r/9,x/a))])}}
+const arc=m*(1-m)*4;let points=[];for(let r=1;r<=9;r++){let n=r*4;for(let j=0;j<n;j++){let angle=j*2*Math.PI/n+t*.46+r*.29,z=Math.cos(angle),x=a*r/9*Math.sin(angle),y=h*(.124+.076*r)+z*a*.054*r/9,orbit=angle+r*.36,R=a*(.62+.047*r);let [px,py]=attract(r*100+j,w/2+(x+wave(r/9))*(1-m)+Math.sin(orbit)*R*m+arc*a*.13*Math.cos(orbit),(y+swayY(r/9,x/a))*(1-m)+(h*.46+Math.cos(orbit)*R)*m-arc*a*.12*Math.sin(orbit));points.push([z,px,py,Math.max(a*.31,Math.min(h*.106,w*.31))*( .86+.14*z)*(1-.28*m),1+.24*bounce*(1-m)*Math.cos(ripple(r/9,x/a))])}}
 g.save();g.globalAlpha=1-m;
 const lift=bounce*(.28+.72*Math.sin(ripple(1,0)));
-g.save();g.translate(w/2,h*.78+a*.22+jumpHeight*.45);g.scale(a*(.92-.16*lift),a*(.082-.012*lift));
+g.save();g.translate(w/2,h*.81+a*.22+jumpHeight*.45);g.scale(a*(.92-.16*lift),a*(.082-.012*lift));
 const shadow=g.createRadialGradient(0,0,0,0,0,1);shadow.addColorStop(0,'rgba(3,8,23,'+(.58-.22*lift)+')');shadow.addColorStop(.6,'rgba(50,85,135,.19)');shadow.addColorStop(1,'transparent');
 g.fillStyle=shadow;g.fillRect(-1,-1,2,2);g.restore();
 g.restore();
@@ -189,7 +189,7 @@ if(m<1){
  g.save();g.globalAlpha=1-m;g.beginPath();
  for(let i=0;i<=300;i++){
   const u=i/300,angle=u*25+t*.36,side=Math.sin(angle)*u;
-  const x=w/2+wave(u)+a*side*1.10,y=h*(.16+.64*u)+a*.075*Math.cos(angle)*u+swayY(u,side);
+  const x=w/2+wave(u)+a*side*1.10,y=h*(.154+.676*u)+a*.075*Math.cos(angle)*u+swayY(u,side);
   if(i===0)g.moveTo(x,y);else g.lineTo(x,y);
  }
  g.lineCap='round';g.lineJoin='round';g.shadowColor='#ffd17e';g.shadowBlur=9;
@@ -201,7 +201,7 @@ if(m<1){
   const {u,drift,spread,size}=stardust[i],angle=u*25+t*.36+drift*.055,depth=Math.cos(angle);
   const side=Math.sin(angle)*(u*1.04+.05);
   const x=w/2+wave(u)+a*(side*1.08+drift*.022);
-  const y=h*(.166+.648*u)+a*(.105*depth*u+spread*.034)+swayY(u,side);
+  const y=h*(.160+.684*u)+a*(.105*depth*u+spread*.034)+swayY(u,side);
   const ctx=depth>=0?dustContext:g;
   ctx.globalAlpha=(1-m)*(.68+.32*Math.sin(t*2+i*1.7))*(depth>=0?1:.53);
   const front=depth>=0,glint=front?Math.pow(.5+.5*Math.cos(u*39-t*4.6),5):0;
